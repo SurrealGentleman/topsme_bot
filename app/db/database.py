@@ -37,4 +37,3 @@ async def get_session() -> AsyncGenerator[AsyncSession | Any, Any]:
         raise
     finally:
         logger.debug("Закрытие сессии базы данных")
-

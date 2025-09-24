@@ -2,9 +2,10 @@
   "success_lang_select": "Язык выбран: Русский.",
   "enter_email": "Введите свой email.",
   "registration_completed": "Регистрация прошла успешно. Ожидайте новые заявки!",
+  "registration_completed_only_db": "Регистрация прошла успешно.",
   "email_not_found": "\uD83D\uDEAB Введенный email не найден в системе. Проверьте введенный email или Обратитесь к менеджеру.",
 
-  "new_lead": "💼 Новая заявка: {title}\nБюджет: {budget}{currency}\nТип сделки: {type}",
+  "new_lead": "💼 Появилась новая заявка",
   "take_button": "Взять",
   "lead_detail": "Сделка: {title}\nБюджет: {budget} {currency}\nТип сделки: {type}\n{contact}\n✅ Вы являетесь ответственным за эту сделку.",
   "lead_taken_fail": "❌ Сделка уже взята другим агентом.",
@@ -84,7 +85,11 @@
     "C3:UC_MY6M1K": "Депозит оплачен",
     "C3:WON": "Первый платеж по договору",
     "C3:LOSE": "Отказ"
+  },
 
 
-  }
+
+
+    "hello_training": "Приветствую тебя на нашем обучении! Когда будешь готов начать, нажми на кнопку.",
+    "ready_training_button": "НАЧАТЬ"
 }

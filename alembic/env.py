@@ -6,8 +6,9 @@ from alembic import context
 
 from app.config.settings import get_settings
 from app.db.database import Base
-from app.db.models.agent import Agent
+from app.db.models.user import User
 from app.db.models.lead import Lead
+from app.db.models.stats_attempt import StatsAttempt
 
 # Alembic config
 config = context.config

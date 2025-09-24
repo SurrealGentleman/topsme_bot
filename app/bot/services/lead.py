@@ -9,10 +9,10 @@ from app.bot.bot_instance import bot
 from app.bot.keyboards.keyboards import get_take_keyboard
 from app.bot.services.api import post_bitrix_request_aio
 from app.bot.services.db import create_lead_in_db, map_bitrix_to_telegram, checking_free_lead, assigning_agent_lead, \
-    checking_is_agent, checking_free_agent, check_is_comment_by_lead
+    checking_is_agent, checking_free_agent, check_is_comment_by_lead, get_lang_at_agent
 from app.bot.services.message_utils import create_new_lead_message, create_text_send_message
 from app.config.settings import get_settings
-
+from app.shared.i18n import get_message
 
 settings = get_settings()
 
@@ -23,17 +23,21 @@ async def process_new_lead(lead_id: str, session: AsyncSession):
     # Получение детальной информации о лиде
     lead_data = await post_bitrix_request_aio(endpoint="crm.deal.get", json={"id": lead_id})
     lead_data_detail = lead_data.get("result", {})
+    # Получение активности
+    next_activity = await post_bitrix_request_aio(endpoint="crm.activity.list",
+                                                  json={"filter":{"OWNER_ID": lead_id, "OWNER_TYPE_ID": 2}})
 
-    if lead_data_detail.get("CATEGORY_ID") == settings.BITRIX_FUNNEL_CATEGORY_ID_LEAD:
-
+    if int(lead_data_detail.get("CATEGORY_ID")) == settings.BITRIX_FUNNEL_CATEGORY_ID_LEAD:
         # Сохраняем лид в бд
         await create_lead_in_db(
             session=session,
-            bitrix_id=lead_data_detail["ID"],
+            bitrix_id=int(lead_data_detail["ID"]),
             title=lead_data_detail.get("TITLE"),
-            budget=lead_data_detail.get("OPPORTUNITY"),
+            budget=float(lead_data_detail.get("OPPORTUNITY")),
             currency=lead_data_detail.get("CURRENCY_ID"),
-            lead_type=lead_data_detail.get("TYPE_ID")
+            lead_type=lead_data_detail.get("TYPE_ID"),
+            current_stage = lead_data_detail.get("STAGE_ID"),
+            next_activity = next_activity["result"][0]["ID"]
         )
 
         # Получаем список агентов из группы в Bitrix24
@@ -85,18 +89,19 @@ async def take_lead_and_get_details(callback, state: FSMContext):
 async def send_lead_to_agent(telegram_id: int, lead: dict):
     try:
         # Создание сообщения
-        text = await create_new_lead_message(telegram_id=telegram_id, lead=lead)
-        if not text["success"]:
-            return {"success": False}
+        # text = await create_new_lead_message(telegram_id=telegram_id, lead=lead)
+        lang = await get_lang_at_agent(telegram_id=telegram_id)
+        text = get_message(lang=lang["value"], key="new_lead")
+        # if not text["success"]:
+        #     return {"success": False}
         # Создание клавиатуры
-        print("lead", lead)
         try:
             reply_markup = await get_take_keyboard(telegram_id=telegram_id, lead_id=lead["result"]["ID"])
         except KeyError as k:
             reply_markup = await get_take_keyboard(telegram_id=telegram_id, lead_id=lead["ID"])
         # Отправка сообщения
         await bot.send_message(chat_id=telegram_id,
-                               text=text["value"],
+                               text=text,
                                reply_markup=reply_markup)
         return {"success": True}
     except Exception as e:

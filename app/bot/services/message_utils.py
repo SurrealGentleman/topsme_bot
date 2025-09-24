@@ -1,10 +1,10 @@
-from app.bot.services.db import get_agent_by_tg_id
+from app.bot.services.db import get_user_by_tg_id
 from app.shared.i18n import get_message
 
 
 async def create_new_lead_message(telegram_id, lead):
     # Получение агента по telegram_id
-    agent = await get_agent_by_tg_id(telegram_id=telegram_id)
+    agent = await get_user_by_tg_id(telegram_id=telegram_id)
 
     if not agent['success']:
         print(f"❌ Агент с telegram_id={telegram_id} не найден в БД")
@@ -36,7 +36,7 @@ async def create_new_lead_message(telegram_id, lead):
 
 async def create_text_send_message(telegram_id, key_msg, **kwargs):
     # Получение агента по telegram_id
-    agent = await get_agent_by_tg_id(telegram_id=telegram_id)
+    agent = await get_user_by_tg_id(telegram_id=telegram_id)
 
     if not agent:
         print(f"❌ Агент с telegram_id={telegram_id} не найден в БД")
@@ -54,7 +54,7 @@ async def create_text_send_message(telegram_id, key_msg, **kwargs):
 
 async def create_contact_message(telegram_id, contact_data):
     # Получение агента по telegram_id
-    agent = await get_agent_by_tg_id(telegram_id=telegram_id)
+    agent = await get_user_by_tg_id(telegram_id=telegram_id)
 
     if not agent:
         print(f"❌ Агент с telegram_id={telegram_id} не найден в БД")
@@ -82,7 +82,7 @@ async def create_contact_message(telegram_id, contact_data):
 
 async def create_detail_lead_message(telegram_id, lead, contact_message):
     # Получение агента по telegram_id
-    agent = await get_agent_by_tg_id(telegram_id=telegram_id)
+    agent = await get_user_by_tg_id(telegram_id=telegram_id)
 
     if not agent:
         print(f"❌ Агент с telegram_id={telegram_id} не найден в БД")

@@ -9,23 +9,54 @@ from unicodedata import category
 from app.bot.bot_instance import bot
 from app.bot.keyboards.keyboards import get_comment_keyboard, get_take_keyboard, get_stage_keyboard
 from app.bot.services.api import post_bitrix_request_aio, settings
-from app.bot.services.db import status_comment, save_comment, get_lang_at_agent, get_agent_by_tg_id
+from app.bot.services.db import status_comment, save_comment, get_lang_at_agent, get_user_by_tg_id
 from app.bot.services.lead import take_lead_and_get_details, get_open_tasks, format_task_links, send_lead_to_agent
 from app.bot.services.message_utils import create_contact_message, \
     create_detail_lead_message, create_text_send_message, create_new_lead_message
 from app.bot.states import Registration
 from app.shared.i18n import get_message, localize_stage_names
 
+
+'''Нажатие повторной команды /start'''
+async def lead_start(message: types.Message, state: FSMContext):
+    # Проверка состояния пользователя
+    # Отправка соответствующего сообщения
+    pass
+
+
 '''Нажатие на кнопку Взять'''
 async def take_lead_callback(callback: types.CallbackQuery, state: FSMContext):
-    print("callback", callback)
+    lead_id = callback.data.split("_")[1]
+    telegram_id = callback.from_user.id
+    message_id = callback.message.message_id
+
+    # Проверка на возможность взятия
+    pass
+
+    # Назначение ответственного
+    # result = await take_lead_and_get_details(callback, state=state)
+    result = await add_responsible(callback, state=state)
+
+    # Получить данные о заявке
+    lead = await post_bitrix_request_aio(endpoint="crm.deal.get", json={"id": lead_id})
+
+    # Обновление сообщения
+    pass
+    # Закрепление сообщения
+    pass
+    # Заявка взята другим
+    pass
+
+    # детальная информация сделки
+    # клавиатура Связаться с клиентом
     lead_id = callback.data.split("_")[1]
     telegram_id = callback.from_user.id
     # original_text_message = callback.message.text
-    check_agent = await get_agent_by_tg_id(telegram_id)
+    check_agent = await get_user_by_tg_id(telegram_id)
     # Показываем, что мешает
     tasks = await get_open_tasks(check_agent["value"].bitrix_user_id)
     if len(tasks) == 0:
+        # Назначение ответственного
         result = await take_lead_and_get_details(callback, state=state)
         # Получить данные о заявке
         lead = await post_bitrix_request_aio(endpoint="crm.deal.get", json={"id": lead_id})
@@ -33,13 +64,15 @@ async def take_lead_callback(callback: types.CallbackQuery, state: FSMContext):
         if result["success"]:
             print("lead____", lead)
             # Получить данные о контакте
-            contact = await post_bitrix_request_aio(endpoint="crm.contact.get", json={"id": lead["result"]["CONTACT_ID"]})
+            contact = await post_bitrix_request_aio(endpoint="crm.contact.get",
+                                                    json={"id": lead["result"]["CONTACT_ID"]})
             print("contact", contact)
             # Создать сообщение о контакте
             contact_message = await create_contact_message(telegram_id=telegram_id, contact_data=contact["result"])
             print("contact_message", contact_message)
             # Создать сообщение с детальной информацией о сделке
-            text_lead_message = await create_detail_lead_message(telegram_id=telegram_id, lead=lead["result"], contact_message=contact_message["value"])
+            text_lead_message = await create_detail_lead_message(telegram_id=telegram_id, lead=lead["result"],
+                                                                 contact_message=contact_message["value"])
             print("text_lead_message", text_lead_message)
             # Создать клавиатуру
             reply_markup = await get_comment_keyboard(telegram_id=telegram_id, lead_id=lead_id)
@@ -66,7 +99,8 @@ async def take_lead_callback(callback: types.CallbackQuery, state: FSMContext):
         elif not result["success"] and result["message"] == "agent_busy":
             text = await create_new_lead_message(telegram_id=telegram_id, lead=lead)
             # Создать сообщение о том что агент занят
-            text_lead_message = await create_text_send_message(telegram_id=telegram_id, key_msg="agent_taken_fail", original_text_message=text["value"])
+            text_lead_message = await create_text_send_message(telegram_id=telegram_id, key_msg="agent_taken_fail",
+                                                               original_text_message=text["value"])
             reply_markup = await get_take_keyboard(telegram_id=telegram_id, lead_id=lead_id)
             await bot.edit_message_text(
                 chat_id=callback.message.chat.id,
@@ -82,6 +116,87 @@ async def take_lead_callback(callback: types.CallbackQuery, state: FSMContext):
             "Как только вы выполните их, вернитесь в бот и попробуйте снова."
         )
         await bot.send_message(telegram_id, message)
+
+
+
+
+
+
+
+
+
+# '''Нажатие на кнопку Взять'''
+# async def take_lead_callback(callback: types.CallbackQuery, state: FSMContext):
+#     # Проверка на возможность взятия
+#     pass
+#     # Взятие
+#
+#     # детальная информация сделки
+#     # клавиатура Связаться с клиентом
+#     lead_id = callback.data.split("_")[1]
+#     telegram_id = callback.from_user.id
+#     # original_text_message = callback.message.text
+#     check_agent = await get_user_by_tg_id(telegram_id)
+#     # Показываем, что мешает
+#     tasks = await get_open_tasks(check_agent["value"].bitrix_user_id)
+#     if len(tasks) == 0:
+#         # Назначение ответственного
+#         result = await take_lead_and_get_details(callback, state=state)
+#         # Получить данные о заявке
+#         lead = await post_bitrix_request_aio(endpoint="crm.deal.get", json={"id": lead_id})
+#
+#         if result["success"]:
+#             print("lead____", lead)
+#             # Получить данные о контакте
+#             contact = await post_bitrix_request_aio(endpoint="crm.contact.get", json={"id": lead["result"]["CONTACT_ID"]})
+#             print("contact", contact)
+#             # Создать сообщение о контакте
+#             contact_message = await create_contact_message(telegram_id=telegram_id, contact_data=contact["result"])
+#             print("contact_message", contact_message)
+#             # Создать сообщение с детальной информацией о сделке
+#             text_lead_message = await create_detail_lead_message(telegram_id=telegram_id, lead=lead["result"], contact_message=contact_message["value"])
+#             print("text_lead_message", text_lead_message)
+#             # Создать клавиатуру
+#             reply_markup = await get_comment_keyboard(telegram_id=telegram_id, lead_id=lead_id)
+#             # Обновить сообщение с заявкой
+#             msg_lead = await bot.edit_message_text(
+#                 chat_id=callback.message.chat.id,
+#                 message_id=callback.message.message_id,
+#                 text=text_lead_message["value"],
+#                 reply_markup=reply_markup
+#             )
+#             await state.update_data(
+#                 original_lead_message_id=msg_lead.message_id,
+#                 original_lead_text=msg_lead.text
+#             )
+#         elif not result["success"] and result["message"] == "lead_busy":
+#             # Создать сообщение о том что заявка уже занята
+#             text_lead_message = await create_text_send_message(telegram_id=telegram_id, key_msg="lead_taken_fail")
+#             await bot.edit_message_text(
+#                 chat_id=callback.message.chat.id,
+#                 message_id=callback.message.message_id,
+#                 text=text_lead_message["value"],
+#                 reply_markup=None
+#             )
+#         elif not result["success"] and result["message"] == "agent_busy":
+#             text = await create_new_lead_message(telegram_id=telegram_id, lead=lead)
+#             # Создать сообщение о том что агент занят
+#             text_lead_message = await create_text_send_message(telegram_id=telegram_id, key_msg="agent_taken_fail", original_text_message=text["value"])
+#             reply_markup = await get_take_keyboard(telegram_id=telegram_id, lead_id=lead_id)
+#             await bot.edit_message_text(
+#                 chat_id=callback.message.chat.id,
+#                 message_id=callback.message.message_id,
+#                 text=text_lead_message["value"],
+#                 reply_markup=reply_markup
+#             )
+#     else:
+#         message = (
+#             "❗ Вы не можете брать новые заявки.\n"
+#             "Закройте следующие задачи:\n\n"
+#             f"{format_task_links(tasks)}\n\n"
+#             "Как только вы выполните их, вернитесь в бот и попробуйте снова."
+#         )
+#         await bot.send_message(telegram_id, message)
 
 '''Нажатие на кнопку Оставить комментарий по заявке'''
 async def handle_comment_button(callback: types.CallbackQuery, state: FSMContext):
@@ -391,7 +506,7 @@ async def handle_free_leads_command(message: types.Message):
     user_id = message.from_user.id
 
     # Проверка: является ли пользователь агентом
-    is_agent = await get_agent_by_tg_id(user_id)
+    is_agent = await get_user_by_tg_id(user_id)
     if not is_agent["value"]:
         await message.answer("⛔ У вас нет прав для получения заявок.")
         return

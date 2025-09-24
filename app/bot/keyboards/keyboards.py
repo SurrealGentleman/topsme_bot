@@ -58,3 +58,14 @@ async def get_stage_keyboard(stages: list[dict], lead_id: int, current_stage_id:
             for stage in stages
         ]
     )
+
+async def get_ready_training_keyboard(telegram_id) -> InlineKeyboardMarkup:
+    lang = await get_lang_at_agent(telegram_id)
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(
+                text=get_message(lang=lang["value"], key='ready_training_button'),
+                callback_data=f"ready_training"
+            )]
+        ]
+    )

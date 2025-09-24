@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 async def post_bitrix_request_aio(endpoint: str, json: dict):
     async with aiohttp.ClientSession() as session:
         async with session.post(f"{settings.BITRIX_WEBHOOK}{endpoint}", json=json) as resp:
-            print(await resp.json())
+            # print(await resp.json())
             return await resp.json()
 
 

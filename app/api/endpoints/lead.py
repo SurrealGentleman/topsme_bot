@@ -13,8 +13,6 @@ async def handle_bitrix_webhook(request: Request, background_tasks: BackgroundTa
     # Получаем данные
     data = await request.form()
     lead_id = data.get("data[FIELDS][ID]")
-    print("data", data)
-    print("lead_id", lead_id)
 
     if lead_id:
         # Запускаем задачу в фоне для отправки лида
